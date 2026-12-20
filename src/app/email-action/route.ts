@@ -7,7 +7,7 @@ import { sendEmail } from "@/lib/email/resend";
 import { listPropertyTenants } from "@/lib/propertyTenants";
 import { isTenantFacingCharge } from "@/lib/chargeVisibility";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://rentapp.hu";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://rent.indijan.app";
 
 type ActionName = "charge_mark_paid" | "charge_send_reminder" | "charge_publish";
 

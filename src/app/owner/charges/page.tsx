@@ -518,8 +518,6 @@ export default async function OwnerChargesOverviewPage({ searchParams }: Props) 
     const bulkSelectionItems = bulkRows.map((row) => ({
         id: row.id,
         status: row.status,
-        tenant_id: row.tenant_id,
-        type: row.type,
     }));
     const bulkSelectionScopeKey = buildQuery({
         property: selectedPropertyId || undefined,
@@ -868,11 +866,11 @@ export default async function OwnerChargesOverviewPage({ searchParams }: Props) 
                                     const documentUrl = documentByCharge.get(charge.id) ?? "";
                                     const expenseRow = isExpenseCharge(charge);
                                     const status = statusLabel(charge);
-                                    const canMarkPaid = !expenseRow && charge.status === "UNPAID";
+                                    const canMarkPaid = charge.status === "UNPAID";
                                     const canUndoPaid = charge.status === "PAID";
                                     const canPublish = charge.status === "IMPORT_DRAFT";
                                     const canCancel = charge.status !== "PAID" && charge.status !== "ARCHIVED" && charge.status !== "CANCELLED";
-                                    const canArchive = expenseRow ? charge.status === "UNPAID" : charge.status === "PAID";
+                                    const canArchive = charge.status === "PAID";
                                     const canRestore = charge.status === "ARCHIVED" || charge.status === "CANCELLED";
                                     const canDelete = charge.status === "CANCELLED";
                                     const restoreTooltip = charge.status === "ARCHIVED" ? "Újranyitás" : "Visszaállítás";
@@ -1042,11 +1040,11 @@ export default async function OwnerChargesOverviewPage({ searchParams }: Props) 
                             const documentUrl = documentByCharge.get(charge.id) ?? "";
                             const expenseRow = isExpenseCharge(charge);
                             const status = statusLabel(charge);
-                            const canMarkPaid = !expenseRow && charge.status === "UNPAID";
+                            const canMarkPaid = charge.status === "UNPAID";
                             const canUndoPaid = charge.status === "PAID";
                             const canPublish = charge.status === "IMPORT_DRAFT";
                             const canCancel = charge.status !== "PAID" && charge.status !== "ARCHIVED" && charge.status !== "CANCELLED";
-                            const canArchive = expenseRow ? charge.status === "UNPAID" : charge.status === "PAID";
+                            const canArchive = charge.status === "PAID";
                             const canRestore = charge.status === "ARCHIVED" || charge.status === "CANCELLED";
                             const canDelete = charge.status === "CANCELLED";
                             const restoreTooltip = charge.status === "ARCHIVED" ? "Újranyitás" : "Visszaállítás";

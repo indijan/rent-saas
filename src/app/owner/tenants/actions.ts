@@ -84,7 +84,7 @@ export async function createTenant(formData: FormData) {
 
     if (existingError) return { ok: false, error: existingError.message };
 
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://rentapp.hu";
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://rent.indijan.app";
     const redirectTo = siteUrl ? `${siteUrl}/auth/callback?next=/account` : undefined;
     const existingUserId = (existing ?? [])[0]?.id as string | undefined;
 
@@ -326,7 +326,7 @@ export async function approveTenantExitRequest(requestId: string) {
             ownerName: profile.full_name,
             propertyName: property?.name || "Ingatlan",
             propertyAddress: property?.address || null,
-            openUrl: `${process.env.NEXT_PUBLIC_SITE_URL || "https://rentapp.hu"}/account`,
+            openUrl: `${process.env.NEXT_PUBLIC_SITE_URL || "https://rent.indijan.app"}/account`,
         });
         const emailResult = await sendEmail({
             ...payload,
@@ -394,7 +394,7 @@ export async function rejectTenantExitRequest(requestId: string) {
             ownerName: profile.full_name,
             propertyName: property?.name || "Ingatlan",
             propertyAddress: property?.address || null,
-            openUrl: `${process.env.NEXT_PUBLIC_SITE_URL || "https://rentapp.hu"}/account#kilepesi-kerelem-kuldes`,
+            openUrl: `${process.env.NEXT_PUBLIC_SITE_URL || "https://rent.indijan.app"}/account#kilepesi-kerelem-kuldes`,
         });
         const emailResult = await sendEmail({
             ...payload,

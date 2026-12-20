@@ -401,7 +401,6 @@ export default async function OwnerPropertyChargesPage({ params, searchParams }:
                                 ? `Ismétlődés ${charge.recurring_index}/${charge.recurring_count}`
                                 : null;
                             const dueState = getDueState(charge.due_date, charge.status);
-                            const isOwnerExpense = !charge.tenant_id && charge.type !== "RENT";
                             const canEdit = charge.status === "UNPAID" || charge.status === "IMPORT_DRAFT";
                             const canUploadInvoice = charge.status === "UNPAID" || charge.status === "IMPORT_DRAFT";
                             const canDelete = charge.status === "UNPAID" || charge.status === "IMPORT_DRAFT" || charge.status === "CANCELLED";
@@ -480,7 +479,7 @@ export default async function OwnerPropertyChargesPage({ params, searchParams }:
                                                 </ConfirmActionForm>
                                             ) : null}
 
-                                            {charge.status === "UNPAID" && !isOwnerExpense ? (
+                                            {charge.status === "UNPAID" ? (
                                                 <ConfirmActionForm
                                                     action={async () => {
                                                         "use server";
@@ -520,27 +519,7 @@ export default async function OwnerPropertyChargesPage({ params, searchParams }:
                                                 </ConfirmActionForm>
                                             ) : null}
 
-                                            {charge.status === "UNPAID" && isOwnerExpense ? (
-                                                <ConfirmActionForm
-                                                    action={async () => {
-                                                        "use server";
-                                                        const res = await archiveCharge(charge.id);
-                                                        if (!res.ok) {
-                                                            redirect(buildNoticeHref(basePath, activeQuery, "error", res.error ?? "Ismeretlen hiba."));
-                                                        }
-                                                        redirect(buildNoticeHref(basePath, activeQuery, "success", "A saját költség archiválva lett."));
-                                                    }}
-                                                    confirmMessage="Biztosan archiválod a rendezett saját költséget?"
-                                                >
-                                                    <PendingSubmitButton
-                                                        className="btn btn-secondary btn-sm"
-                                                        label="Archiválás"
-                                                        pendingLabel="Archiválás..."
-                                                    />
-                                                </ConfirmActionForm>
-                                            ) : null}
-
-                                            {charge.status === "PAID" && !isOwnerExpense ? (
+                                            {charge.status === "PAID" ? (
                                                 <ConfirmActionForm
                                                     action={async () => {
                                                         "use server";

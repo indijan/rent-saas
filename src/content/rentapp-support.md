@@ -204,8 +204,8 @@ Az owner megadhat ingatlan-aliasokat, hogy a rendszer könnyebben felismerje, me
 
 A számlák központi bejövő címei:
 
-- `szamla@in.rentapp.hu` a továbbított, bérlő felé terhelendő költségekhez
-- `sajat@in.rentapp.hu` a saját költségként könyvelendő számlákhoz
+- `szamla@in.indijan.app` a továbbított, bérlő felé terhelendő költségekhez
+- `sajat@in.indijan.app` a saját költségként könyvelendő számlákhoz
 
 ### Hogyan azonosítja a rendszer a számlát?
 
@@ -404,8 +404,8 @@ Igen. Ugyanaz az e-mail-cím lehet bérlői és bérbeadói hozzáféréshez is 
 
 Nem teljesen. Két központi cím van:
 
-- `szamla@in.rentapp.hu` a továbbított költségekhez
-- `sajat@in.rentapp.hu` a saját költségekhez
+- `szamla@in.indijan.app` a továbbított költségekhez
+- `sajat@in.indijan.app` a saját költségekhez
 
 Innen a rendszer próbálja felismerni, hogy melyik bérbeadóhoz és melyik ingatlanhoz tartozik a számla.
 

@@ -225,7 +225,7 @@ export async function requestTenantProfileDeletion(formData: FormData) {
     const created = createdPropertyIds.size;
     const existing = pendingPropertyIds.size;
     const createdProperties = newProperties.filter((property) => createdPropertyIds.has(property.id));
-    const openUrl = `${process.env.NEXT_PUBLIC_SITE_URL || "https://rentapp.hu"}/owner/tenants`;
+    const openUrl = `${process.env.NEXT_PUBLIC_SITE_URL || "https://rent.indijan.app"}/owner/tenants`;
 
     await Promise.all(createdProperties.map((property) => {
         if (!property.owner_email) return Promise.resolve();

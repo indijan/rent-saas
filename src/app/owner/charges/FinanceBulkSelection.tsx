@@ -3,17 +3,13 @@
 import { createContext, useContext, useState, useTransition, type KeyboardEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { applyBulkChargeAction } from "@/app/owner/properties/[id]/charges/actions";
-import { isExpenseCharge } from "@/lib/ownerFinance";
 import type { FinanceChargeStatus } from "@/lib/ownerFinance";
-import type { ChargeType } from "@/lib/chargeTypes";
 
 type BulkOperation = "mark-paid" | "archive";
 
 type FinanceBulkItem = {
     id: string;
     status: FinanceChargeStatus;
-    tenant_id: string | null;
-    type: ChargeType;
 };
 
 type SelectionContextValue = {
@@ -36,11 +32,11 @@ function useFinanceSelection() {
 }
 
 function canMarkPaid(item: FinanceBulkItem) {
-    return item.status === "UNPAID" && !isExpenseCharge(item);
+    return item.status === "UNPAID";
 }
 
 function canArchive(item: FinanceBulkItem) {
-    return isExpenseCharge(item) ? item.status === "UNPAID" : item.status === "PAID";
+    return item.status === "PAID";
 }
 
 function isSelectionKey(event: KeyboardEvent<HTMLElement>) {

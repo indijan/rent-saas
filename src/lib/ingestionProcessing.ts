@@ -1,6 +1,5 @@
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { sendEmail } from "@/lib/email/resend";
-import { renderImportInvoiceStatusEmail } from "@/lib/email/templates";
+import { sendOwnerImportStatusEmail } from "@/lib/email/ownerImportStatus";
 import { findOwnerSupplierProfile } from "@/lib/supplierProfiles";
 import { suggestOwnerPropertyForIngestion } from "@/lib/propertyMatching";
 import { extractInvoiceFromBuffer } from "@/app/owner/properties/[id]/charges/actions";
@@ -10,7 +9,7 @@ import type { ImportMode } from "@/lib/importModes";
 import { normalizeImportedChargeMode } from "@/lib/importChargeNormalization";
 import { findExactDocumentMatch, saveDocumentFingerprint } from "@/lib/documentFingerprints";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://rentapp.hu";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://rent.indijan.app";
 
 type IngestionRecord = {
     id: string;
@@ -166,16 +165,20 @@ export async function processStoredIngestion(ingestionId: string) {
         if (duplicateUpdateError) return { ok: false as const, error: duplicateUpdateError.message };
 
         if (ownerProfile?.email) {
-            await sendEmail(renderImportInvoiceStatusEmail({
+            await sendOwnerImportStatusEmail({
+                ownerId: ingestionRow.owner_id,
                 ownerEmail: ownerProfile.email,
-                status: "DUPLICATE",
-                fileName: ingestionRow.source_attachment_name,
-                error: duplicateMessage,
-                reviewUrl: `${SITE_URL}/owner/importok/${ingestionId}`,
-                duplicateUrl: fingerprintResult.duplicate.documentId
-                    ? `${SITE_URL}/api/documents/${fingerprintResult.duplicate.documentId}`
-                    : null,
-            }));
+                ingestionId,
+                email: {
+                    status: "DUPLICATE",
+                    fileName: ingestionRow.source_attachment_name,
+                    error: duplicateMessage,
+                    reviewUrl: `${SITE_URL}/owner/importok/${ingestionId}`,
+                    duplicateUrl: fingerprintResult.duplicate.documentId
+                        ? `${SITE_URL}/api/documents/${fingerprintResult.duplicate.documentId}`
+                        : null,
+                },
+            });
         }
 
         return { ok: true as const, needsReview: true, duplicate: true as const };
@@ -195,14 +198,18 @@ export async function processStoredIngestion(ingestionId: string) {
             .eq("id", ingestionId)
             .eq("owner_id", ingestionRow.owner_id);
         if (ownerProfile?.email) {
-            await sendEmail(renderImportInvoiceStatusEmail({
+            await sendOwnerImportStatusEmail({
+                ownerId: ingestionRow.owner_id,
                 ownerEmail: ownerProfile.email,
-                status: "FAILED",
-                fileName: ingestionRow.source_attachment_name,
-                error: extraction.ok ? "A feldolgozás nem sikerült." : extraction.error,
-                openUrl: `${SITE_URL}/owner/importok`,
-                reviewUrl: `${SITE_URL}/owner/importok/${ingestionId}`,
-            }));
+                ingestionId,
+                email: {
+                    status: "FAILED",
+                    fileName: ingestionRow.source_attachment_name,
+                    error: extraction.ok ? "A feldolgozás nem sikerült." : extraction.error,
+                    openUrl: `${SITE_URL}/owner/importok`,
+                    reviewUrl: `${SITE_URL}/owner/importok/${ingestionId}`,
+                },
+            });
         }
         return { ok: false as const, error: extraction.ok ? "A feldolgozás nem sikerült." : extraction.error };
     }
@@ -288,20 +295,24 @@ export async function processStoredIngestion(ingestionId: string) {
             .eq("id", ingestionId)
             .eq("owner_id", ingestionRow.owner_id);
         if (ownerProfile?.email) {
-            await sendEmail(renderImportInvoiceStatusEmail({
+            await sendOwnerImportStatusEmail({
+                ownerId: ingestionRow.owner_id,
                 ownerEmail: ownerProfile.email,
-                status: "FAILED",
-                fileName: ingestionRow.source_attachment_name,
-                provider: normalized.issuer_name,
-                amount: normalized.gross_amount ?? null,
-                currency: normalized.currency,
-                dueDate: normalized.due_date,
-                error: normalized.property_id
-                    ? "Az import beérkezett, de kézi ellenőrzést igényel."
-                    : "Az import beérkezett, de nincs hozzárendelt ingatlan.",
-                openUrl: `${SITE_URL}/owner/importok`,
-                reviewUrl: `${SITE_URL}/owner/importok/${ingestionId}`,
-            }));
+                ingestionId,
+                email: {
+                    status: "FAILED",
+                    fileName: ingestionRow.source_attachment_name,
+                    provider: normalized.issuer_name,
+                    amount: normalized.gross_amount ?? null,
+                    currency: normalized.currency,
+                    dueDate: normalized.due_date,
+                    error: normalized.property_id
+                        ? "Az import beérkezett, de kézi ellenőrzést igényel."
+                        : "Az import beérkezett, de nincs hozzárendelt ingatlan.",
+                    openUrl: `${SITE_URL}/owner/importok`,
+                    reviewUrl: `${SITE_URL}/owner/importok/${ingestionId}`,
+                },
+            });
         }
         return { ok: true as const, needsReview: true };
     }
@@ -388,20 +399,26 @@ export async function processStoredIngestion(ingestionId: string) {
         .eq("owner_id", ingestionRow.owner_id);
 
     if (ownerProfile?.email) {
-        await sendEmail(renderImportInvoiceStatusEmail({
+        await sendOwnerImportStatusEmail({
+            ownerId: ingestionRow.owner_id,
             ownerEmail: ownerProfile.email,
-            status: "SUCCESS_DRAFT",
-            fileName: ingestionRow.source_attachment_name,
-            provider: normalized.issuer_name,
-            amount: normalized.gross_amount,
-            currency: normalized.currency,
-            dueDate: normalized.due_date,
-            propertyName: property.name,
-            openUrl: `${SITE_URL}/owner/importok`,
-            reviewUrl: `${SITE_URL}/owner/importok/${ingestionId}`,
-            chargeUrl: `${SITE_URL}/owner/charges?property=${property.id}&status=IMPORT_DRAFT#charge-${draftResult.chargeId}`,
-            publishUrl: `${SITE_URL}/email-action?token=${encodeURIComponent(createEmailActionToken("charge_publish", draftResult.chargeId))}`,
-        }));
+            ingestionId,
+            propertyId: property.id,
+            chargeId: draftResult.chargeId,
+            email: {
+                status: "SUCCESS_DRAFT",
+                fileName: ingestionRow.source_attachment_name,
+                provider: normalized.issuer_name,
+                amount: normalized.gross_amount,
+                currency: normalized.currency,
+                dueDate: normalized.due_date,
+                propertyName: property.name,
+                openUrl: `${SITE_URL}/owner/importok`,
+                reviewUrl: `${SITE_URL}/owner/importok/${ingestionId}`,
+                chargeUrl: `${SITE_URL}/owner/charges?property=${property.id}&status=IMPORT_DRAFT#charge-${draftResult.chargeId}`,
+                publishUrl: `${SITE_URL}/email-action?token=${encodeURIComponent(createEmailActionToken("charge_publish", draftResult.chargeId))}`,
+            },
+        });
     }
 
     return { ok: true as const, needsReview: false, chargeId: draftResult.chargeId };

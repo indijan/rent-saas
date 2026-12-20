@@ -6,7 +6,7 @@ import { listPropertyTenants } from "@/lib/propertyTenants";
 import { buildMissingInvoiceSuggestions } from "@/lib/invoiceSuggestions";
 import { isTenantFacingCharge } from "@/lib/chargeVisibility";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://rentapp.hu";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://rent.indijan.app";
 const APP_TIMEZONE = process.env.APP_TIMEZONE || "Europe/Budapest";
 const MISSING_INVOICE_EMAIL_COOLDOWN_DAYS = 14;
 

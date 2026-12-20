@@ -708,7 +708,6 @@ Kapcsolódó server actionök:
 
 Kapcsolódó API route-ok:
 
-- `/api/invoices/import`
 - `/api/inbound/process`
 - `/email-inbound-action`
 
@@ -883,8 +882,6 @@ Ezek nem mind külön oldalakhoz kötődnek, de a zárt app működéséhez kapc
   - account oldalról ZIP export
 - `/api/charges/upload-invoice`
   - díjhoz kötött számlafeltöltés
-- `/api/invoices/import`
-  - számlaimport belépési pont
 - `/api/inbound/process`
   - bejövő import feldolgozó végpont
 - `/api/cron/charge-reminders`

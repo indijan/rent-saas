@@ -2,8 +2,9 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { processStoredIngestion } from "@/lib/ingestionProcessing";
 import { downloadDocumentObject } from "@/lib/documentStorage";
 import { extractInvoiceFromBuffer } from "@/app/owner/properties/[id]/charges/actions";
-import { renderImportInvoiceStatusEmail, renderUnknownInboundInvoiceEmail } from "@/lib/email/templates";
+import { renderUnknownInboundInvoiceEmail } from "@/lib/email/templates";
 import { sendEmail } from "@/lib/email/resend";
+import { sendOwnerImportStatusEmail } from "@/lib/email/ownerImportStatus";
 import { createInboundApprovalToken } from "@/lib/inboundApprovalTokens";
 import { suggestPropertyAcrossOwnersForIngestion } from "@/lib/propertyMatching";
 import { getOrCreateInboundMailbox, getOwnExpenseInboundEmail, getSharedInboundEmail } from "@/lib/inboundMailboxes";
@@ -296,16 +297,20 @@ export async function POST(request: Request) {
                 .maybeSingle();
 
             if (ownerProfile?.email) {
-                await sendEmail(renderImportInvoiceStatusEmail({
+                await sendOwnerImportStatusEmail({
+                    ownerId,
                     ownerEmail: ownerProfile.email,
-                    status: "DUPLICATE",
-                    fileName,
-                    error: duplicateMessage,
-                    reviewUrl: `${process.env.NEXT_PUBLIC_SITE_URL || "https://rentapp.hu"}/owner/importok/${created.id}`,
-                    duplicateUrl: duplicateMatch.documentId
-                        ? `${process.env.NEXT_PUBLIC_SITE_URL || "https://rentapp.hu"}/api/documents/${duplicateMatch.documentId}`
-                        : null,
-                }));
+                    ingestionId: created.id,
+                    email: {
+                        status: "DUPLICATE",
+                        fileName,
+                        error: duplicateMessage,
+                        reviewUrl: `${process.env.NEXT_PUBLIC_SITE_URL || "https://rent.indijan.app"}/owner/importok/${created.id}`,
+                        duplicateUrl: duplicateMatch.documentId
+                            ? `${process.env.NEXT_PUBLIC_SITE_URL || "https://rent.indijan.app"}/api/documents/${duplicateMatch.documentId}`
+                            : null,
+                    },
+                });
             }
 
             processed.push({ id: created.id, fileName, skipped: true, reason: duplicateMessage });
@@ -330,9 +335,9 @@ export async function POST(request: Request) {
             if (ownerProfile?.email) {
                 const approveToken = createInboundApprovalToken("approve", created.id);
                 const rejectToken = createInboundApprovalToken("reject", created.id);
-                const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://rentapp.hu";
+                const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://rent.indijan.app";
 
-                await sendEmail(renderUnknownInboundInvoiceEmail({
+                const emailPayload = renderUnknownInboundInvoiceEmail({
                     ownerEmail: ownerProfile.email,
                     ownerName: ownerProfile.full_name ?? null,
                     sourceEmailFrom: body.from || null,
@@ -341,7 +346,18 @@ export async function POST(request: Request) {
                     approveUrl: `${siteUrl}/email-inbound-action?token=${encodeURIComponent(approveToken)}`,
                     rejectUrl: `${siteUrl}/email-inbound-action?token=${encodeURIComponent(rejectToken)}`,
                     reviewUrl: `${siteUrl}/owner/importok/${created.id}`,
-                }));
+                });
+                await sendEmail({
+                    ...emailPayload,
+                    log: {
+                        ownerId,
+                        propertyId: presetPropertyId,
+                        category: "UNKNOWN_INBOUND_INVOICE",
+                        templateKey: "unknown_inbound_invoice",
+                        recipientRole: "OWNER",
+                        meta: { ingestionId: created.id, fileName, sourceEmailFrom: body.from || null },
+                    },
+                });
             }
 
             processed.push({

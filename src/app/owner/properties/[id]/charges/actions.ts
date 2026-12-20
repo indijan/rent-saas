@@ -471,7 +471,6 @@ export async function markChargePaid(chargeId: string) {
         .eq("id", chargeId)
         .eq("owner_id", user.id)
         .eq("status", "UNPAID")
-        .or("tenant_id.not.is.null,type.eq.RENT")
         .select("property_id")
         .maybeSingle();
 
@@ -498,7 +497,7 @@ export async function applyBulkChargeAction(chargeIds: string[], operation: "mar
 
     const { data, error } = await supabase
         .from("charges")
-        .select("id,property_id,status,tenant_id,type")
+        .select("id,property_id,status")
         .eq("owner_id", user.id)
         .in("id", ids);
 
@@ -508,13 +507,10 @@ export async function applyBulkChargeAction(chargeIds: string[], operation: "mar
         id: string;
         property_id: string;
         status: string;
-        tenant_id: string | null;
-        type: string;
     }>;
-    const isExpense = (row: typeof rows[number]) => !row.tenant_id && row.type !== "RENT";
     const eligibleRows = rows.filter((row) => operation === "mark-paid"
-        ? row.status === "UNPAID" && !isExpense(row)
-        : (isExpense(row) && row.status === "UNPAID") || (!isExpense(row) && row.status === "PAID")
+        ? row.status === "UNPAID"
+        : row.status === "PAID"
     );
 
     if (eligibleRows.length === 0) {
@@ -528,7 +524,6 @@ export async function applyBulkChargeAction(chargeIds: string[], operation: "mar
             .update({ status: "PAID", paid_at: new Date().toISOString() })
             .eq("owner_id", user.id)
             .eq("status", "UNPAID")
-            .or("tenant_id.not.is.null,type.eq.RENT")
             .in("id", eligibleRows.map((row) => row.id))
             .select("id");
 
@@ -539,7 +534,7 @@ export async function applyBulkChargeAction(chargeIds: string[], operation: "mar
             .from("charges")
             .update({ status: "ARCHIVED" })
             .eq("owner_id", user.id)
-            .or("and(status.eq.UNPAID,tenant_id.is.null,type.neq.RENT),and(status.eq.PAID,tenant_id.not.is.null),and(status.eq.PAID,tenant_id.is.null,type.eq.RENT)")
+            .eq("status", "PAID")
             .in("id", eligibleRows.map((row) => row.id))
             .select("id");
 
@@ -1052,18 +1047,14 @@ export async function archiveCharge(chargeId: string) {
         .single();
 
     if (chargeErr || !charge) return { ok: false, error: "A díj nem található." };
-    const isExpense = !charge.tenant_id && charge.type !== "RENT";
-    if (isExpense) {
-        if (charge.status !== "UNPAID") return { ok: false, error: "Csak rögzített saját költség archiválható." };
-    } else if (charge.status !== "PAID") {
-        return { ok: false, error: "Csak fizetett díj archiválható." };
-    }
+    if (charge.status !== "PAID") return { ok: false, error: "Csak fizetett tétel archiválható." };
 
     const { error } = await supabase
         .from("charges")
         .update({ status: "ARCHIVED" })
         .eq("id", chargeId)
-        .eq("owner_id", user.id);
+        .eq("owner_id", user.id)
+        .eq("status", "PAID");
 
     if (error) return { ok: false, error: error.message };
     revalidatePath(`/owner/properties/${charge.property_id}/charges`);

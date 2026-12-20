@@ -44,7 +44,7 @@ A Lambda ezt a body-t küldi a Rentapp backendnek:
 
 ```json
 {
-  "recipient": "in-abc123@in.rentapp.hu",
+  "recipient": "in-abc123@in.indijan.app",
   "messageId": "ses-message-id",
   "from": "provider@example.com",
   "subject": "Számla",

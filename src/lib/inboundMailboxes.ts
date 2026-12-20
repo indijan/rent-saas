@@ -1,8 +1,8 @@
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { randomBytes } from "crypto";
 
-const DEFAULT_SHARED_INBOUND_EMAIL = "szamla@in.rentapp.hu";
-const DEFAULT_OWN_EXPENSE_INBOUND_EMAIL = "sajat@in.rentapp.hu";
+const DEFAULT_SHARED_INBOUND_EMAIL = "szamla@in.indijan.app";
+const DEFAULT_OWN_EXPENSE_INBOUND_EMAIL = "sajat@in.indijan.app";
 
 export type InboundMailboxRow = {
     id: string;
@@ -26,7 +26,7 @@ function buildRandomLocalPart() {
 }
 
 function getInboundDomain() {
-    return process.env.INBOUND_EMAIL_DOMAIN || "in.rentapp.hu";
+    return process.env.INBOUND_EMAIL_DOMAIN || "in.indijan.app";
 }
 
 function buildEmailAddress(localPart: string) {

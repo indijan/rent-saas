@@ -1,4 +1,4 @@
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://rentapp.hu";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://rent.indijan.app";
 
 type NewChargeInput = {
     tenantEmail: string;

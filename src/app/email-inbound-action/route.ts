@@ -3,7 +3,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { verifyInboundApprovalToken } from "@/lib/inboundApprovalTokens";
 import { processStoredIngestion } from "@/lib/ingestionProcessing";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://rentapp.hu";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://rent.indijan.app";
 
 function redirectWithMessage(path: string, status: "success" | "error", message: string) {
     redirect(`${SITE_URL}${path}${path.includes("?") ? "&" : "?"}status=${status}&message=${encodeURIComponent(message)}`);

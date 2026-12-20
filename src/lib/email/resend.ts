@@ -16,7 +16,7 @@ type SendEmailResult = {
 
 function resolveFromAddress() {
     return process.env.EMAIL_FROM
-        || "Rentapp.hu <no-reply@rentapp.hu>";
+        || "Rentapp <no-reply@indijan.app>";
 }
 
 function buildEmailTags(log?: EmailLogContext) {

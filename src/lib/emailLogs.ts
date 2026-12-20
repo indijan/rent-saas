@@ -145,7 +145,6 @@ export async function listOwnerEmailLogsLast30Days(ownerId: string) {
         .from("email_delivery_logs")
         .select("id,category,template_key,recipient_role,recipient_email,subject,provider,provider_message_id,status,property_id,charge_id,accepted_at,delivered_at,failed_at,last_event_at,error_message,meta,created_at")
         .eq("owner_id", ownerId)
-        .eq("recipient_role", "TENANT")
         .gte("created_at", since)
         .order("created_at", { ascending: false })
         .limit(500);
@@ -195,6 +194,10 @@ export function getEmailLogCategoryLabel(category: string) {
     switch (category) {
         case "NEW_CHARGE":
             return "Új tétel";
+        case "INVOICE_IMPORT_STATUS":
+            return "Számlaimport értesítés";
+        case "UNKNOWN_INBOUND_INVOICE":
+            return "Ismeretlen számla e-mail";
         case "DUE_SOON_REMINDER":
             return "Automata lejárati értesítő";
         case "MANUAL_ARREARS_REMINDER":
@@ -209,5 +212,20 @@ export function getEmailLogCategoryLabel(category: string) {
             return "Kilépés elutasítva";
         default:
             return category;
+    }
+}
+
+export function getEmailLogRecipientRoleLabel(role: string) {
+    switch (role) {
+        case "OWNER":
+            return "Bérbeadói értesítés";
+        case "TENANT":
+            return "Bérlői levél";
+        case "ADMIN":
+            return "Adminisztrátori levél";
+        case "SYSTEM":
+            return "Rendszerüzenet";
+        default:
+            return role;
     }
 }

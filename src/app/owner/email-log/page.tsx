@@ -3,6 +3,7 @@ import AppHeader from "@/components/AppHeader";
 import { requireRole } from "@/lib/auth/requireRole";
 import {
     getEmailLogCategoryLabel,
+    getEmailLogRecipientRoleLabel,
     getEmailLogStatusLabel,
     getEmailLogStatusTone,
     listOwnerEmailLogsLast30Days,
@@ -43,7 +44,7 @@ export default async function OwnerEmailLogPage() {
                 <section className="dashboard-page-header">
                     <div>
                         <h1>Levelezési log</h1>
-                        <p>Az elmúlt 30 nap összes, bérlőknek kiküldött levele egy helyen.</p>
+                        <p>Az elmúlt 30 nap bérlői és bérbeadói e-mailjei egy helyen.</p>
                     </div>
                 </section>
 
@@ -91,12 +92,12 @@ export default async function OwnerEmailLogPage() {
                     <div className="dashboard-section-head">
                         <div>
                             <div className="card-title">Kiküldött levelek</div>
-                            <p className="muted-note">Bérlői értesítések, meghívók és emlékeztetők időrendben.</p>
+                            <p className="muted-note">Importértesítések, bérlői levelek és emlékeztetők időrendben.</p>
                         </div>
                     </div>
 
                     {logs.length === 0 ? (
-                        <p className="dashboard-empty-note">Az elmúlt 30 napban még nem ment ki bérlői e-mail.</p>
+                        <p className="dashboard-empty-note">Az elmúlt 30 napban még nem ment ki e-mail.</p>
                     ) : (
                         <>
                             <div className="finance-table-scroll">
@@ -134,6 +135,7 @@ export default async function OwnerEmailLogPage() {
                                                     <td>
                                                         <div className="dashboard-table-main">
                                                             <strong>{tenantName || row.recipient_email}</strong>
+                                                            <span className="dashboard-table-subtitle">{getEmailLogRecipientRoleLabel(row.recipient_role)}</span>
                                                             <span className="dashboard-table-subtitle">{row.recipient_email}</span>
                                                         </div>
                                                     </td>
@@ -201,6 +203,7 @@ export default async function OwnerEmailLogPage() {
                                                 <div>
                                                     <small>Címzett</small>
                                                     <strong>{tenantName || row.recipient_email}</strong>
+                                                    <span className="dashboard-table-subtitle">{getEmailLogRecipientRoleLabel(row.recipient_role)}</span>
                                                 </div>
                                                 <div>
                                                     <small>Dátum</small>

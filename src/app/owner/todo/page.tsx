@@ -4,10 +4,9 @@ import { requireRole } from "@/lib/auth/requireRole";
 import { formatCurrency } from "@/lib/formatters";
 import AppHeader from "@/components/AppHeader";
 import DesignIcon from "@/components/dashboard/DesignIcon";
-import ConfirmActionForm from "@/app/owner/properties/[id]/charges/ConfirmActionForm";
 import TodoInvoiceSuggestions from "@/components/dashboard/TodoInvoiceSuggestions";
 import PendingSubmitButton from "@/components/PendingSubmitButton";
-import { archiveCharge, markChargePaid, publishCharge, sendManualChargeReminder } from "@/app/owner/properties/[id]/charges/actions";
+import { markChargePaid, publishCharge, sendManualChargeReminder } from "@/app/owner/properties/[id]/charges/actions";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { buildMissingInvoiceSuggestions } from "@/lib/invoiceSuggestions";
 import { getOwnerImportOverview } from "@/lib/importOverview";
@@ -225,7 +224,7 @@ export default async function OwnerTodoPage({ searchParams }: Props) {
                 id: `overdue-${charge.id}`,
                 label: charge.title,
                 description: ownerExpense
-                    ? "Saját költség; rendezés után archiválható."
+                    ? "Saját költség; kifizetés után jelöld fizetettnek."
                     : "Bérleti díj vagy költség lejárt, utánkövetést igényel.",
                 propertyLabel: property?.name || "Ingatlan nélkül",
                 counterparty: ownerExpense ? "Saját költség" : tenantNames.join(", ") || "Bérlő nincs hozzárendelve",
@@ -271,7 +270,7 @@ export default async function OwnerTodoPage({ searchParams }: Props) {
                 id: `upcoming-${charge.id}`,
                 label: charge.title,
                 description: ownerExpense
-                    ? "Saját költség; rendezés után archiválható."
+                    ? "Saját költség; kifizetés után jelöld fizetettnek."
                     : "Közelgő esedékesség, érdemes előre kommunikálni.",
                 propertyLabel: property?.name || "Ingatlan nélkül",
                 counterparty: ownerExpense ? "Saját költség" : tenantNames.join(", ") || "Bérlő nincs hozzárendelve",
@@ -463,22 +462,7 @@ export default async function OwnerTodoPage({ searchParams }: Props) {
                                         </td>
                                         <td>
                                             <div className="dashboard-table-actions dashboard-table-actions-wrap">
-                                                {task.actionType === "charge" && task.chargeId && task.isOwnerExpense ? (
-                                                    <ConfirmActionForm
-                                                        action={async () => {
-                                                            "use server";
-                                                            const res = await archiveCharge(task.chargeId!);
-                                                            if (!res.ok) {
-                                                                redirect(`/owner/todo?status=error&message=${encodeURIComponent(res.error ?? "Ismeretlen hiba.")}`);
-                                                            }
-                                                            redirect("/owner/todo?status=success&message=A+saj%C3%A1t+k%C3%B6lts%C3%A9g+archiv%C3%A1lva+lett.");
-                                                        }}
-                                                        confirmMessage="Biztosan archiválod a rendezett saját költséget?"
-                                                    >
-                                                        <PendingSubmitButton className="btn btn-secondary btn-sm" label="Archiválás" pendingLabel="Archiválás..." />
-                                                    </ConfirmActionForm>
-                                                ) : null}
-                                                {task.actionType === "charge" && task.chargeId && !task.isOwnerExpense ? (
+                                                {task.actionType === "charge" && task.chargeId ? (
                                                     <>
                                                         <form
                                                             action={async () => {
@@ -487,23 +471,28 @@ export default async function OwnerTodoPage({ searchParams }: Props) {
                                                                 if (!res.ok) {
                                                                     redirect(`/owner/todo?status=error&message=${encodeURIComponent(res.error ?? "Ismeretlen hiba.")}`);
                                                                 }
-                                                                redirect("/owner/todo?status=success&message=A+t%C3%A9tel+fizetettre+lett+%C3%A1ll%C3%ADtva.");
+                                                                const message = task.isOwnerExpense
+                                                                    ? "A saját költség fizetettre lett jelölve."
+                                                                    : "A tétel befizetettnek lett jelölve.";
+                                                                redirect(`/owner/todo?status=success&message=${encodeURIComponent(message)}`);
                                                             }}
                                                         >
-                                                            <PendingSubmitButton className="btn btn-primary btn-sm" label="Befizetett" pendingLabel="Mentés..." />
+                                                            <PendingSubmitButton className="btn btn-primary btn-sm" label={task.isOwnerExpense ? "Fizetett" : "Befizetett"} pendingLabel="Mentés..." />
                                                         </form>
-                                                        <form
-                                                            action={async () => {
-                                                                "use server";
-                                                                const res = await sendManualChargeReminder(task.chargeId!);
-                                                                if (!res.ok) {
-                                                                    redirect(`/owner/todo?status=error&message=${encodeURIComponent(res.error ?? "Ismeretlen hiba.")}`);
-                                                                }
-                                                                redirect("/owner/todo?status=success&message=Bar%C3%A1ti+eml%C3%A9keztet%C5%91+elk%C3%BCldve.");
-                                                            }}
-                                                        >
-                                                            <PendingSubmitButton className="btn btn-secondary btn-sm" label="Emlékeztető" pendingLabel="Küldés..." />
-                                                        </form>
+                                                        {!task.isOwnerExpense ? (
+                                                            <form
+                                                                action={async () => {
+                                                                    "use server";
+                                                                    const res = await sendManualChargeReminder(task.chargeId!);
+                                                                    if (!res.ok) {
+                                                                        redirect(`/owner/todo?status=error&message=${encodeURIComponent(res.error ?? "Ismeretlen hiba.")}`);
+                                                                    }
+                                                                    redirect("/owner/todo?status=success&message=Bar%C3%A1ti+eml%C3%A9keztet%C5%91+elk%C3%BCldve.");
+                                                                }}
+                                                            >
+                                                                <PendingSubmitButton className="btn btn-secondary btn-sm" label="Emlékeztető" pendingLabel="Küldés..." />
+                                                            </form>
+                                                        ) : null}
                                                     </>
                                                 ) : null}
                                                 {task.actionType === "import" && task.chargeId ? (
@@ -568,22 +557,7 @@ export default async function OwnerTodoPage({ searchParams }: Props) {
                                         </div>
                                     </div>
                                     <div className="todo-task-actions todo-mobile-actions">
-                                        {task.actionType === "charge" && task.chargeId && task.isOwnerExpense ? (
-                                            <ConfirmActionForm
-                                                action={async () => {
-                                                    "use server";
-                                                    const res = await archiveCharge(task.chargeId!);
-                                                    if (!res.ok) {
-                                                        redirect(`/owner/todo?status=error&message=${encodeURIComponent(res.error ?? "Ismeretlen hiba.")}`);
-                                                    }
-                                                    redirect("/owner/todo?status=success&message=A+saj%C3%A1t+k%C3%B6lts%C3%A9g+archiv%C3%A1lva+lett.");
-                                                }}
-                                                confirmMessage="Biztosan archiválod a rendezett saját költséget?"
-                                            >
-                                                <PendingSubmitButton className="btn btn-secondary btn-sm" label="Archiválás" pendingLabel="Archiválás..." />
-                                            </ConfirmActionForm>
-                                        ) : null}
-                                        {task.actionType === "charge" && task.chargeId && !task.isOwnerExpense ? (
+                                        {task.actionType === "charge" && task.chargeId ? (
                                             <>
                                                 <form
                                                     action={async () => {
@@ -592,23 +566,28 @@ export default async function OwnerTodoPage({ searchParams }: Props) {
                                                         if (!res.ok) {
                                                             redirect(`/owner/todo?status=error&message=${encodeURIComponent(res.error ?? "Ismeretlen hiba.")}`);
                                                         }
-                                                        redirect("/owner/todo?status=success&message=A+t%C3%A9tel+fizetettre+lett+%C3%A1ll%C3%ADtva.");
+                                                        const message = task.isOwnerExpense
+                                                            ? "A saját költség fizetettre lett jelölve."
+                                                            : "A tétel befizetettnek lett jelölve.";
+                                                        redirect(`/owner/todo?status=success&message=${encodeURIComponent(message)}`);
                                                     }}
                                                 >
-                                                    <PendingSubmitButton className="btn btn-primary btn-sm" label="Befizetett" pendingLabel="Mentés..." />
+                                                    <PendingSubmitButton className="btn btn-primary btn-sm" label={task.isOwnerExpense ? "Fizetett" : "Befizetett"} pendingLabel="Mentés..." />
                                                 </form>
-                                                <form
-                                                    action={async () => {
-                                                        "use server";
-                                                        const res = await sendManualChargeReminder(task.chargeId!);
-                                                        if (!res.ok) {
-                                                            redirect(`/owner/todo?status=error&message=${encodeURIComponent(res.error ?? "Ismeretlen hiba.")}`);
-                                                        }
-                                                        redirect("/owner/todo?status=success&message=Bar%C3%A1ti+eml%C3%A9keztet%C5%91+elk%C3%BCldve.");
-                                                    }}
-                                                >
-                                                    <PendingSubmitButton className="btn btn-secondary btn-sm" label="Emlékeztető" pendingLabel="Küldés..." />
-                                                </form>
+                                                {!task.isOwnerExpense ? (
+                                                    <form
+                                                        action={async () => {
+                                                            "use server";
+                                                            const res = await sendManualChargeReminder(task.chargeId!);
+                                                            if (!res.ok) {
+                                                                redirect(`/owner/todo?status=error&message=${encodeURIComponent(res.error ?? "Ismeretlen hiba.")}`);
+                                                            }
+                                                            redirect("/owner/todo?status=success&message=Bar%C3%A1ti+eml%C3%A9keztet%C5%91+elk%C3%BCldve.");
+                                                        }}
+                                                    >
+                                                        <PendingSubmitButton className="btn btn-secondary btn-sm" label="Emlékeztető" pendingLabel="Küldés..." />
+                                                    </form>
+                                                ) : null}
                                             </>
                                         ) : null}
                                         <Link className="btn btn-secondary btn-sm" href={task.actionHref}>
