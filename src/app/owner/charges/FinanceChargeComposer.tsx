@@ -70,6 +70,8 @@ export default function FinanceChargeComposer({
     const [uploadError, setUploadError] = useState<string | null>(null);
     const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
     const [uploadDuplicateDocumentId, setUploadDuplicateDocumentId] = useState<string | null>(null);
+    const [uploadDuplicateChargeId, setUploadDuplicateChargeId] = useState<string | null>(null);
+    const [hasUploadDuplicate, setHasUploadDuplicate] = useState(false);
     const [isPending, startTransition] = useTransition();
 
     const defaultPropertyId = selectedPropertyId || properties[0]?.id || "";
@@ -83,19 +85,21 @@ export default function FinanceChargeComposer({
         return property.address ? `${property.name} · ${property.address}` : property.name;
     }
 
-    function closeComposer() {
+    function closeComposer(navigate = true) {
         setIsOpen(false);
         setManualError(null);
         setManualSuccess(null);
         setUploadError(null);
         setUploadSuccess(null);
         setUploadDuplicateDocumentId(null);
+        setUploadDuplicateChargeId(null);
+        setHasUploadDuplicate(false);
         setMode(defaultMode);
         setBillingMode("FORWARDED");
         setSelectedType("RENT");
         setIsRecurring(false);
         setRecurringCount("12");
-        if (closeHref) {
+        if (navigate && closeHref) {
             router.replace(closeHref, { scroll: false });
         }
     }
@@ -135,6 +139,9 @@ export default function FinanceChargeComposer({
         event.preventDefault();
         setUploadError(null);
         setUploadSuccess(null);
+        setUploadDuplicateDocumentId(null);
+        setUploadDuplicateChargeId(null);
+        setHasUploadDuplicate(false);
 
         const formData = new FormData(event.currentTarget);
         startTransition(async () => {
@@ -143,6 +150,8 @@ export default function FinanceChargeComposer({
                 if (!res.ok) {
                     setUploadError(res.error || "A feltöltés nem sikerült.");
                     setUploadDuplicateDocumentId("duplicateDocumentId" in res ? res.duplicateDocumentId ?? null : null);
+                    setUploadDuplicateChargeId("duplicateChargeId" in res ? res.duplicateChargeId ?? null : null);
+                    setHasUploadDuplicate("duplicateDocumentId" in res);
                     return;
                 }
                 const successMessage = res.needsReview
@@ -150,11 +159,12 @@ export default function FinanceChargeComposer({
                     : "A számlából import piszkozat jött létre.";
                 setUploadSuccess(successMessage);
                 window.dispatchEvent(new Event("rentapp:todo-count-refresh"));
-                closeComposer();
+                closeComposer(false);
                 if (res.nextHref) {
                     router.push(res.nextHref);
                     return;
                 }
+                if (closeHref) router.replace(closeHref, { scroll: false });
                 router.refresh();
             } catch (error) {
                 const message = error instanceof Error ? error.message : String(error);
@@ -182,14 +192,14 @@ export default function FinanceChargeComposer({
             )}
 
             {isOpen ? (
-                <div className="dashboard-modal-overlay" role="presentation" onClick={closeComposer}>
+                <div className="dashboard-modal-overlay" role="presentation" onClick={() => closeComposer()}>
                     <div className="dashboard-modal-panel finance-composer-panel" role="dialog" aria-modal="true" aria-labelledby="finance-composer-title" onClick={(event) => event.stopPropagation()}>
                         <div className="dashboard-modal-header">
                             <div>
                                 <div className="dashboard-modal-kicker">Pénzügyek</div>
                                 <h2 id="finance-composer-title">Új tétel vagy PDF feltöltés</h2>
                             </div>
-                            <button type="button" className="dashboard-modal-close" onClick={closeComposer} aria-label="Bezárás">
+                            <button type="button" className="dashboard-modal-close" onClick={() => closeComposer()} aria-label="Bezárás">
                                 <CloseIcon />
                             </button>
                         </div>
@@ -310,7 +320,7 @@ export default function FinanceChargeComposer({
                                 <input type="hidden" name="currency" value="HUF" />
 
                                 <div className="dashboard-modal-actions">
-                                    <button type="button" className="btn btn-secondary" onClick={closeComposer}>Mégse</button>
+                                    <button type="button" className="btn btn-secondary" onClick={() => closeComposer()}>Mégse</button>
                                     <button type="submit" className="btn btn-primary" disabled={isPending}>
                                         {isPending ? "Mentés..." : "Tétel létrehozása"}
                                     </button>
@@ -319,7 +329,14 @@ export default function FinanceChargeComposer({
                                 {manualSuccess ? <p className="text-sm text-green-600">{manualSuccess}</p> : null}
                             </form>
                         ) : (
-                            <form className="dashboard-stack" onSubmit={handleUploadSubmit}>
+                            <form className="dashboard-stack" onSubmit={handleUploadSubmit} onChange={(event) => {
+                                if (event.target instanceof HTMLInputElement && event.target.type === "file") {
+                                    setUploadError(null);
+                                    setUploadDuplicateDocumentId(null);
+                                    setUploadDuplicateChargeId(null);
+                                    setHasUploadDuplicate(false);
+                                }
+                            }}>
                                 <div className="dashboard-form-grid">
                                     <label className="field-stack">
                                         <span className="field-label">Ingatlan</span>
@@ -348,9 +365,9 @@ export default function FinanceChargeComposer({
                                 </label>
 
                                 <div className="dashboard-modal-actions">
-                                    <button type="button" className="btn btn-secondary" onClick={closeComposer}>Mégse</button>
+                                    <button type="button" className="btn btn-secondary" onClick={() => closeComposer()}>Mégse</button>
                                     <button type="submit" className="btn btn-primary" disabled={isPending}>
-                                        {isPending ? "Feldolgozás..." : "Feldolgozás indítása"}
+                                            {isPending ? "Feldolgozás..." : hasUploadDuplicate ? "Új piszkozat készítése" : "Feldolgozás indítása"}
                                     </button>
                                 </div>
                                 {uploadError ? (
@@ -359,7 +376,15 @@ export default function FinanceChargeComposer({
                                         {uploadDuplicateDocumentId ? (
                                             <> <a href={`/api/documents/${uploadDuplicateDocumentId}`} target="_blank" rel="noreferrer">Meglévő PDF megnyitása</a></>
                                         ) : null}
+                                        {uploadDuplicateChargeId ? (
+                                            <> <a href={`/owner/charges?preset=MAX#${uploadDuplicateChargeId}`}>Meglévő tétel megnyitása</a></>
+                                        ) : null}
                                     </p>
+                                ) : null}
+                                {hasUploadDuplicate ? (
+                                    <label className="field-stack">
+                                        <span><input type="checkbox" name="allow_duplicate" value="yes" required /> Tudatosan új piszkozatot készítek az egyező PDF-ből.</span>
+                                    </label>
                                 ) : null}
                                 {uploadSuccess ? <p className="text-sm text-green-600">{uploadSuccess}</p> : null}
                             </form>

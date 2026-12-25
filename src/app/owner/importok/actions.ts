@@ -150,6 +150,7 @@ export async function createManualIngestion(formData: FormData) {
 
     const propertyId = String(formData.get("property_id") || "").trim();
     const importMode = String(formData.get("import_mode") || "FORWARDED").trim().toUpperCase();
+    const allowDuplicate = formData.get("allow_duplicate") === "yes";
     const document = formData.get("document");
     const documentFile = document instanceof File ? document : null;
 
@@ -179,11 +180,12 @@ export async function createManualIngestion(formData: FormData) {
     if (!fingerprintResult.ok) {
         return { ok: false, error: fingerprintResult.error };
     }
-    if (fingerprintResult.duplicate) {
+    if (fingerprintResult.duplicate && !allowDuplicate) {
         return {
             ok: false,
-            error: "Ez a PDF byte-ra megegyezik egy már rögzített számlával.",
+            error: "Ez a PDF pontosan megegyezik egy már rögzített számlával. Nyisd meg a meglévő tételt, vagy külön erősítsd meg az új piszkozat készítését.",
             duplicateDocumentId: fingerprintResult.duplicate.documentId,
+            duplicateChargeId: fingerprintResult.duplicate.chargeId,
         };
     }
 
@@ -330,14 +332,16 @@ export async function createManualIngestion(formData: FormData) {
         return { ok: false, error: draftResult.error };
     }
 
-    await saveDocumentFingerprint(admin, {
-        ownerId: user.id,
-        sha256: fingerprintResult.sha256,
-        issuerName: normalized.issuer_name,
-        grossAmount: normalized.gross_amount,
-        dueDate: normalized.due_date,
-        documentId: draftResult.documentId,
-    });
+    if (!fingerprintResult.duplicate) {
+        await saveDocumentFingerprint(admin, {
+            ownerId: user.id,
+            sha256: fingerprintResult.sha256,
+            issuerName: normalized.issuer_name,
+            grossAmount: normalized.gross_amount,
+            dueDate: normalized.due_date,
+            documentId: draftResult.documentId,
+        });
+    }
 
     await admin
         .from("document_ingestions")
