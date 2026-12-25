@@ -3,8 +3,9 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type { EmailLogContext } from "@/lib/emailLogs";
 
 const CAMPAIGN = "rent-indijan-domain-christmas-2026";
-const NOTICE_TEXT = "A Rentapp új címe: https://rent.indijan.app. Kérjük, ezentúl itt lépj be. Boldog karácsonyt kívánunk!";
-const NOTICE_HTML = `<p style="margin-top:24px;padding:14px;background:#f0f5ff;color:#172033;border-radius:10px;">A Rentapp új címe: <a href="https://rent.indijan.app" style="color:#1d4ed8;">rent.indijan.app</a>. Kérjük, ezentúl itt lépj be. Boldog karácsonyt kívánunk!</p>`;
+const NOTICE_END = "A belépési adataid nem változtak. Boldog karácsonyt kívánunk!";
+const NOTICE_TEXT = `A Rentapp új címe: https://rent.indijan.app. Kérjük, ezentúl itt lépj be. ${NOTICE_END}`;
+const NOTICE_HTML = `<p style="margin-top:24px;padding:14px;background:#f0f5ff;color:#172033;border-radius:10px;">A Rentapp új címe: <a href="https://rent.indijan.app" style="color:#1d4ed8;">rent.indijan.app</a>. Kérjük, ezentúl itt lépj be. ${NOTICE_END}</p>`;
 
 function noticeLogId(tenantId: string) {
     const hex = createHash("sha256").update(`${CAMPAIGN}:${tenantId}`).digest("hex").slice(0, 32).split("");
