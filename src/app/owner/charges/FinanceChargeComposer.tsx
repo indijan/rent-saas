@@ -378,6 +378,26 @@ export default function FinanceChargeComposer({
                                     </PdfDropzone>
                                 </label>
 
+                                {hasUploadDuplicate ? (
+                                    <section className="card import-duplicate-alert" role="alert">
+                                        <div>
+                                            <strong>Ez a számla már fel lett töltve</strong>
+                                            <p>A kiválasztott PDF tartalma pontosan egyezik a korábban rögzített dokumentummal.</p>
+                                            {uploadDuplicateMatch ? (
+                                                <p>
+                                                    {uploadDuplicateMatch.issuerName || "Ismeretlen szolgáltató"}
+                                                    {uploadDuplicateMatch.grossAmount != null ? ` · ${uploadDuplicateMatch.grossAmount.toLocaleString("hu-HU")}` : ""}
+                                                    {uploadDuplicateMatch.dueDate ? ` · Határidő: ${uploadDuplicateMatch.dueDate}` : ""}
+                                                </p>
+                                            ) : null}
+                                        </div>
+                                        <div className="dashboard-modal-actions">
+                                            {uploadDuplicateChargeId ? <a className="btn btn-secondary" href={`/owner/charges?preset=MAX#${uploadDuplicateChargeId}`}>Meglévő tétel</a> : null}
+                                            {uploadDuplicateDocumentId ? <a className="btn btn-secondary" href={`/api/documents/${uploadDuplicateDocumentId}`} target="_blank" rel="noreferrer">PDF megnyitása</a> : null}
+                                        </div>
+                                    </section>
+                                ) : null}
+
                                 <div className="dashboard-modal-actions">
                                     <button type="button" className="btn btn-secondary" onClick={() => closeComposer()}>Mégse</button>
                                     <button
@@ -390,24 +410,7 @@ export default function FinanceChargeComposer({
                                         {isPending ? "Feldolgozás..." : hasUploadDuplicate ? "Új piszkozat készítése" : "Feldolgozás indítása"}
                                     </button>
                                 </div>
-                                {uploadError ? (
-                                    <p className="text-sm text-red-600">
-                                        {uploadError}
-                                        {uploadDuplicateDocumentId ? (
-                                            <> <a href={`/api/documents/${uploadDuplicateDocumentId}`} target="_blank" rel="noreferrer">Meglévő PDF megnyitása</a></>
-                                        ) : null}
-                                        {uploadDuplicateChargeId ? (
-                                            <> <a href={`/owner/charges?preset=MAX#charge-${uploadDuplicateChargeId}`}>Meglévő tétel megnyitása</a></>
-                                        ) : null}
-                                    </p>
-                                ) : null}
-                                {uploadDuplicateMatch ? (
-                                    <p className="muted-note" role="status">
-                                        Korábban kinyert adatok: {uploadDuplicateMatch.issuerName || "Ismeretlen szolgáltató"}
-                                        {uploadDuplicateMatch.grossAmount != null ? ` · ${uploadDuplicateMatch.grossAmount.toLocaleString("hu-HU")}` : ""}
-                                        {uploadDuplicateMatch.dueDate ? ` · Határidő: ${uploadDuplicateMatch.dueDate}` : ""}
-                                    </p>
-                                ) : null}
+                                {uploadError && !hasUploadDuplicate ? <p className="text-sm text-red-600" role="alert">{uploadError}</p> : null}
                                 {uploadSuccess ? <p className="text-sm text-green-600">{uploadSuccess}</p> : null}
                             </form>
                         )}

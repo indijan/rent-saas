@@ -183,7 +183,7 @@ export async function createManualIngestion(formData: FormData) {
     if (fingerprintResult.duplicate && !allowDuplicate) {
         return {
             ok: false,
-            error: "Ez a PDF pontosan megegyezik egy már rögzített számlával. Nyisd meg a meglévő tételt, vagy külön erősítsd meg az új piszkozat készítését.",
+            error: "Ez a számla már fel lett töltve. A PDF tartalma pontosan megegyezik a korábban rögzített dokumentummal.",
             duplicateDocumentId: fingerprintResult.duplicate.documentId,
             duplicateChargeId: fingerprintResult.duplicate.chargeId,
             duplicateMatch: {
