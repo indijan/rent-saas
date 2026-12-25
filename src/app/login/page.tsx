@@ -118,7 +118,9 @@ export default function LoginPage() {
 
         setMsg(null);
         setResetSending(true);
-        const siteUrl = window.location.origin.replace(/\/$/, "");
+        const siteUrl = (process.env.NODE_ENV === "production"
+            ? process.env.NEXT_PUBLIC_SITE_URL || "https://rent.indijan.app"
+            : window.location.origin).replace(/\/$/, "");
         const redirectTo = `${siteUrl}/auth/recover?next=${encodeURIComponent("/account?status=success&message=Add+meg+az+új+jelszavad.")}`;
         const { error } = await supabaseBrowser.auth.resetPasswordForEmail(email.trim(), {
             redirectTo,

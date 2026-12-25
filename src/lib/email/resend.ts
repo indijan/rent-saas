@@ -1,4 +1,5 @@
 import { createEmailDeliveryLogs, type EmailLogContext } from "@/lib/emailLogs";
+import { claimTenantDomainNotice, finishTenantDomainNotice } from "@/lib/email/domainNotice";
 
 type SendEmailInput = {
     to: string | string[];
@@ -123,9 +124,25 @@ async function sendWithSes({ to, subject, html, text, log }: SendEmailInput): Pr
 
 export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult> {
     const recipients = Array.isArray(input.to) ? input.to : [input.to];
-    const result = await sendWithSes(input);
+    const notice = input.log && recipients.length === 1
+        ? await claimTenantDomainNotice(input.log, recipients[0], input.subject).catch((error: unknown) => {
+            console.error("Domain notice claim failed", error);
+            return null;
+        })
+        : null;
+    const message = notice ? {
+        ...input,
+        html: `${input.html}${notice.html}`,
+        text: input.text ? `${input.text}\n\n${notice.text}` : undefined,
+    } : input;
+    const result = await sendWithSes(message).catch((error: unknown): SendEmailResult => ({
+        ok: false,
+        error: error instanceof Error ? error.message : "Ismeretlen Amazon SES hiba.",
+    }));
 
-    if (input.log) {
+    if (notice) {
+        await finishTenantDomainNotice(notice.id, result);
+    } else if (input.log) {
         await createEmailDeliveryLogs({
             recipients,
             subject: input.subject,

@@ -70,14 +70,12 @@ function describeUpcomingReminder(todayDate: string, dueDate: string) {
     return `Az alábbi díj ${diffDays} nap múlva esedékes.`;
 }
 
-export async function POST(request: Request) {
+async function runChargeReminders(request: Request) {
     const secret = process.env.CRON_SECRET;
     const auth = request.headers.get("authorization");
-    const vercelCron = request.headers.get("x-vercel-cron");
-    const isVercelCron = vercelCron === "1";
     const hasValidSecret = secret && auth === `Bearer ${secret}`;
 
-    if (!isVercelCron && !hasValidSecret) {
+    if (!hasValidSecret) {
         return new Response("Unauthorized", { status: 401 });
     }
 
@@ -358,4 +356,12 @@ export async function POST(request: Request) {
         status: 200,
         headers: { "Content-Type": "application/json" },
     });
+}
+
+export async function GET(request: Request) {
+    return runChargeReminders(request);
+}
+
+export async function POST(request: Request) {
+    return runChargeReminders(request);
 }

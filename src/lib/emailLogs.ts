@@ -1,6 +1,7 @@
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export type EmailLogStatus =
+    | "PENDING"
     | "ACCEPTED"
     | "DELIVERED"
     | "DELIVERY_DELAY"
@@ -158,6 +159,8 @@ export async function listOwnerEmailLogsLast30Days(ownerId: string) {
 
 export function getEmailLogStatusLabel(status: EmailLogStatus) {
     switch (status) {
+        case "PENDING":
+            return "Küldés folyamatban";
         case "ACCEPTED":
             return "SES elfogadta";
         case "DELIVERED":
@@ -177,6 +180,8 @@ export function getEmailLogStatusLabel(status: EmailLogStatus) {
 
 export function getEmailLogStatusTone(status: EmailLogStatus) {
     switch (status) {
+        case "PENDING":
+            return "dashboard-inline-badge-amber";
         case "DELIVERED":
             return "dashboard-inline-badge-green";
         case "DELIVERY_DELAY":
