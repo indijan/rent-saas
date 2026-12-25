@@ -27,6 +27,11 @@ type Props = {
 
 type ComposerMode = "manual" | "upload";
 type BillingMode = "FORWARDED" | "OWN_EXPENSE";
+type DuplicateMatch = {
+    issuerName: string | null;
+    grossAmount: number | null;
+    dueDate: string | null;
+};
 
 function toDateInputValue(date: Date) {
     const year = date.getFullYear();
@@ -71,6 +76,7 @@ export default function FinanceChargeComposer({
     const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
     const [uploadDuplicateDocumentId, setUploadDuplicateDocumentId] = useState<string | null>(null);
     const [uploadDuplicateChargeId, setUploadDuplicateChargeId] = useState<string | null>(null);
+    const [uploadDuplicateMatch, setUploadDuplicateMatch] = useState<DuplicateMatch | null>(null);
     const [hasUploadDuplicate, setHasUploadDuplicate] = useState(false);
     const [isPending, startTransition] = useTransition();
 
@@ -93,6 +99,7 @@ export default function FinanceChargeComposer({
         setUploadSuccess(null);
         setUploadDuplicateDocumentId(null);
         setUploadDuplicateChargeId(null);
+        setUploadDuplicateMatch(null);
         setHasUploadDuplicate(false);
         setMode(defaultMode);
         setBillingMode("FORWARDED");
@@ -141,9 +148,14 @@ export default function FinanceChargeComposer({
         setUploadSuccess(null);
         setUploadDuplicateDocumentId(null);
         setUploadDuplicateChargeId(null);
+        setUploadDuplicateMatch(null);
         setHasUploadDuplicate(false);
 
         const formData = new FormData(event.currentTarget);
+        const submitter = (event.nativeEvent as SubmitEvent).submitter;
+        if (submitter instanceof HTMLButtonElement && submitter.name === "allow_duplicate") {
+            formData.set("allow_duplicate", submitter.value);
+        }
         startTransition(async () => {
             try {
                 const res = await createManualIngestion(formData);
@@ -151,6 +163,7 @@ export default function FinanceChargeComposer({
                     setUploadError(res.error || "A feltöltés nem sikerült.");
                     setUploadDuplicateDocumentId("duplicateDocumentId" in res ? res.duplicateDocumentId ?? null : null);
                     setUploadDuplicateChargeId("duplicateChargeId" in res ? res.duplicateChargeId ?? null : null);
+                    setUploadDuplicateMatch("duplicateMatch" in res ? res.duplicateMatch ?? null : null);
                     setHasUploadDuplicate("duplicateDocumentId" in res);
                     return;
                 }
@@ -334,6 +347,7 @@ export default function FinanceChargeComposer({
                                     setUploadError(null);
                                     setUploadDuplicateDocumentId(null);
                                     setUploadDuplicateChargeId(null);
+                                    setUploadDuplicateMatch(null);
                                     setHasUploadDuplicate(false);
                                 }
                             }}>
@@ -366,8 +380,14 @@ export default function FinanceChargeComposer({
 
                                 <div className="dashboard-modal-actions">
                                     <button type="button" className="btn btn-secondary" onClick={() => closeComposer()}>Mégse</button>
-                                    <button type="submit" className="btn btn-primary" disabled={isPending}>
-                                            {isPending ? "Feldolgozás..." : hasUploadDuplicate ? "Új piszkozat készítése" : "Feldolgozás indítása"}
+                                    <button
+                                        type="submit"
+                                        className="btn btn-primary"
+                                        disabled={isPending}
+                                        name={hasUploadDuplicate ? "allow_duplicate" : undefined}
+                                        value={hasUploadDuplicate ? "yes" : undefined}
+                                    >
+                                        {isPending ? "Feldolgozás..." : hasUploadDuplicate ? "Új piszkozat készítése" : "Feldolgozás indítása"}
                                     </button>
                                 </div>
                                 {uploadError ? (
@@ -377,14 +397,16 @@ export default function FinanceChargeComposer({
                                             <> <a href={`/api/documents/${uploadDuplicateDocumentId}`} target="_blank" rel="noreferrer">Meglévő PDF megnyitása</a></>
                                         ) : null}
                                         {uploadDuplicateChargeId ? (
-                                            <> <a href={`/owner/charges?preset=MAX#${uploadDuplicateChargeId}`}>Meglévő tétel megnyitása</a></>
+                                            <> <a href={`/owner/charges?preset=MAX#charge-${uploadDuplicateChargeId}`}>Meglévő tétel megnyitása</a></>
                                         ) : null}
                                     </p>
                                 ) : null}
-                                {hasUploadDuplicate ? (
-                                    <label className="field-stack">
-                                        <span><input type="checkbox" name="allow_duplicate" value="yes" required /> Tudatosan új piszkozatot készítek az egyező PDF-ből.</span>
-                                    </label>
+                                {uploadDuplicateMatch ? (
+                                    <p className="muted-note" role="status">
+                                        Korábban kinyert adatok: {uploadDuplicateMatch.issuerName || "Ismeretlen szolgáltató"}
+                                        {uploadDuplicateMatch.grossAmount != null ? ` · ${uploadDuplicateMatch.grossAmount.toLocaleString("hu-HU")}` : ""}
+                                        {uploadDuplicateMatch.dueDate ? ` · Határidő: ${uploadDuplicateMatch.dueDate}` : ""}
+                                    </p>
                                 ) : null}
                                 {uploadSuccess ? <p className="text-sm text-green-600">{uploadSuccess}</p> : null}
                             </form>

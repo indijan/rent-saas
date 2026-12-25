@@ -186,6 +186,11 @@ export async function createManualIngestion(formData: FormData) {
             error: "Ez a PDF pontosan megegyezik egy már rögzített számlával. Nyisd meg a meglévő tételt, vagy külön erősítsd meg az új piszkozat készítését.",
             duplicateDocumentId: fingerprintResult.duplicate.documentId,
             duplicateChargeId: fingerprintResult.duplicate.chargeId,
+            duplicateMatch: {
+                issuerName: fingerprintResult.duplicate.issuerName,
+                grossAmount: fingerprintResult.duplicate.grossAmount,
+                dueDate: fingerprintResult.duplicate.dueDate,
+            },
         };
     }
 
